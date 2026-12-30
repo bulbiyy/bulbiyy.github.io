@@ -92,34 +92,224 @@
     });
   });
 
-  /* ---------- search + tag filter (projects) ---------- */
+   /* ---------- search + grouped filters (projects) ---------- */
+
   var searchInput = document.getElementById('search');
   var rows = [].slice.call(document.querySelectorAll('.rows .row'));
-  var filterBtns = [].slice.call(document.querySelectorAll('.filters button'));
+
+  var filterToggle = document.getElementById('filterToggle');
+  var filterPanel = document.getElementById('filterPanel');
+  var filterCount = document.getElementById('filterCount');
+  var clearFilters = document.getElementById('clearFilters');
+  var activeFilters = document.getElementById('activeFilters');
+
   var countEl = document.getElementById('count');
   var emptyEl = document.getElementById('empty');
-  var active = '';
 
-  function apply() {
-    var q = (searchInput ? searchInput.value : '').trim().toLowerCase();
-    var shown = 0;
-    rows.forEach(function (r) {
-      var hay = (r.dataset.search || '').toLowerCase();
-      var tags = (r.dataset.tags || '').toLowerCase();
-      var ok = (!q || hay.indexOf(q) > -1) && (!active || tags.split(',').indexOf(active) > -1);
-      r.style.display = ok ? '' : 'none';
-      if (ok) shown++;
-    });
-    if (countEl) countEl.textContent = shown + ' / ' + rows.length + ' SHOWN';
-    if (emptyEl) emptyEl.classList.toggle('hide', shown > 0);
+  var filterBtns = [].slice.call(
+    document.querySelectorAll('#filterPanel [data-tag]')
+  );
+
+  var selected = [];
+
+  function updatePanel(open) {
+    if (!filterPanel || !filterToggle) return;
+
+    filterPanel.hidden = !open;
+    filterToggle.setAttribute('aria-expanded', String(open));
+    filterToggle.classList.toggle('is-open', open);
   }
-  if (searchInput) searchInput.addEventListener('input', apply);
-  filterBtns.forEach(function (b) {
-    b.addEventListener('click', function () {
-      active = (active === b.dataset.tag) ? '' : b.dataset.tag;
-      filterBtns.forEach(function (x) { x.setAttribute('aria-pressed', String(x.dataset.tag === active)); });
-      apply();
+
+  function renderActiveFilters() {
+    if (filterCount) {
+      filterCount.textContent = selected.length;
+    }
+
+    if (!activeFilters) return;
+
+    activeFilters.innerHTML = '';
+
+    selected.forEach(function (tag) {
+      var btn = filterBtns.find(function (b) {
+        return b.dataset.tag === tag;
+      });
+
+      if (!btn) return;
+
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'active-filter';
+      chip.textContent = btn.textContent.trim() + ' ×';
+
+      chip.addEventListener('click', function () {
+        toggleFilter(tag);
+      });
+
+      activeFilters.appendChild(chip);
+    });
+  }
+
+  function normalizeTag(tag) {
+  return tag.toLowerCase().replace(/[\s_/-]+/g, '');
+}
+
+var tagAliases = {
+  'aiml': ['ai', 'ml', 'machinelearning', 'artificialintelligence'],
+  'cpp': ['c++', 'cplusplus', 'c'],
+  'javascript': ['js'],
+  'python': ['py'],
+  'xr': ['ar', 'vr', 'virtualreality', 'augmentedreality'],
+  'embedded': ['embeddedsystems', 'microcontrollers'],
+  'fpga': ['verilog', 'vhdl'],
+  'verilog': ['fpga'],
+  'vhdl': ['fpga']
+};
+
+function matchesTag(projectTags, filterTag) {
+  var normalized = normalizeTag(filterTag);
+  var aliases = tagAliases[normalized] || [];
+
+  return projectTags.some(function (projectTag) {
+    var p = normalizeTag(projectTag);
+
+    return p === normalized ||
+      aliases.some(function (alias) {
+        return normalizeTag(alias) === p;
+      });
+  });
+}
+  
+  function apply() {
+    var q = (searchInput ? searchInput.value : '')
+      .trim()
+      .toLowerCase();
+
+    var shown = 0;
+
+    rows.forEach(function (r) {
+      var hay = (
+        (r.dataset.search || '') + ' ' +
+        (r.dataset.tags || '')
+      ).toLowerCase();
+
+      var tags = (r.dataset.tags || '')
+      .toLowerCase()
+      .split(',')
+      .map(function (tag) {
+        return normalizeTag(tag.trim());
+      });
+
+      var okSearch = !q || hay.indexOf(q) !== -1;
+
+      // OR within a group, AND between groups
+      var groups = {};
+
+      selected.forEach(function (tag) {
+        var btn = filterBtns.find(function (b) {
+          return b.dataset.tag === tag;
+        });
+
+        if (!btn) return;
+
+        var group = btn.closest('.filter-group');
+        var groupName = group
+          ? group.querySelector('h3').textContent
+          : 'other';
+
+        if (!groups[groupName]) groups[groupName] = [];
+        groups[groupName].push(tag);
+      });
+
+      var okFilters = Object.keys(groups).every(function (group) {
+        return groups[group].some(function (tag) {
+          return matchesTag(tags, tag);
+        });
+      });
+
+      var visible = okSearch && okFilters;
+
+      r.style.display = visible ? '' : 'none';
+
+      if (visible) shown++;
+    });
+
+    if (countEl) {
+      countEl.textContent = shown + ' / ' + rows.length + ' SHOWN';
+    }
+
+    if (emptyEl) {
+      emptyEl.classList.toggle('hide', shown > 0);
+    }
+
+    renderActiveFilters();
+  }
+
+  function toggleFilter(tag) {
+    var index = selected.indexOf(tag);
+
+    if (index === -1) {
+      selected.push(tag);
+    } else {
+      selected.splice(index, 1);
+    }
+
+    filterBtns.forEach(function (b) {
+      b.setAttribute(
+        'aria-pressed',
+        String(selected.indexOf(b.dataset.tag) !== -1)
+      );
+    });
+
+    apply();
+  }
+
+  if (filterToggle && filterPanel) {
+    filterToggle.addEventListener('click', function () {
+      updatePanel(filterPanel.hidden);
+    });
+  }
+
+  filterBtns.forEach(function (btn) {
+    btn.setAttribute('aria-pressed', 'false');
+
+    btn.addEventListener('click', function () {
+      toggleFilter(btn.dataset.tag);
     });
   });
+
+  if (clearFilters) {
+    clearFilters.addEventListener('click', function () {
+      selected = [];
+
+      filterBtns.forEach(function (btn) {
+        btn.setAttribute('aria-pressed', 'false');
+      });
+
+      apply();
+    });
+  }
+
+  if (searchInput) {
+    searchInput.addEventListener('input', apply);
+  }
+
+  document.addEventListener('click', function (e) {
+    if (
+      filterPanel &&
+      filterToggle &&
+      !filterPanel.contains(e.target) &&
+      !filterToggle.contains(e.target)
+    ) {
+      updatePanel(false);
+    }
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && filterPanel && !filterPanel.hidden) {
+      updatePanel(false);
+      filterToggle.focus();
+    }
+  });
+
   if (rows.length) apply();
 })();
