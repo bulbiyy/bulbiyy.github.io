@@ -66,17 +66,83 @@
       </div>
     </header>
 
-    <main class="view">
-      <div class="toolbar">
-        <label class="search">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><circle cx="7" cy="7" r="5"/><path d="m11 11 4 4"/></svg>
-          <input id="search" type="search" aria-label="Search projects" placeholder="Search by name, description or tag..." autocomplete="off">
-        </label>
-        <div class="filters"><button data-tag="hardware" aria-pressed="false">HARDWARE</button><button data-tag="software" aria-pressed="false">SOFTWARE</button><button data-tag="embedded" aria-pressed="false">EMBEDDED</button><button data-tag="python" aria-pressed="false">PYTHON</button><button data-tag="c" aria-pressed="false">C</button><button data-tag="verilog" aria-pressed="false">VERILOG</button><button data-tag="security" aria-pressed="false">SECURITY</button><button data-tag="research" aria-pressed="false">RESEARCH</button><button data-tag="xr" aria-pressed="false">XR</button><button data-tag="design" aria-pressed="false">DESIGN</button></div>
-      </div>
-      <p class="count" id="count"></p>
+<div class="toolbar">
+  <label class="search">
+    <svg width="14" height="14" viewBox="0 0 16 16"
+      fill="none" stroke="currentColor" stroke-width="1.2">
+      <circle cx="7" cy="7" r="5"/>
+      <path d="m11 11 4 4"/>
+    </svg>
+    <input id="search" type="search"
+      aria-label="Search projects"
+      placeholder="Search projects..."
+      autocomplete="off">
+  </label>
 
-      <div class="rows">
+  <button class="filter-toggle" id="filterToggle"
+    type="button" aria-expanded="false"
+    aria-controls="filterPanel">
+    <span>FILTERS</span>
+    <span class="filter-count" id="filterCount">0</span>
+    <span class="filter-chevron">⌄</span>
+  </button>
+</div>
+
+<div class="filter-panel" id="filterPanel" hidden>
+
+  <div class="filter-panel-header">
+    <span>FILTER BY</span>
+    <button type="button" id="clearFilters">CLEAR ALL</button>
+  </div>
+
+  <div class="filter-group">
+    <h3>01 / TECHNOLOGY</h3>
+    <div class="filter-options">
+      <button data-tag="hardware">HARDWARE</button>
+      <button data-tag="software">SOFTWARE</button>
+      <button data-tag="embedded">EMBEDDED SYSTEMS</button>
+      <button data-tag="ai-ml">AI / ML</button>
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <h3>02 / APPLICATION</h3>
+    <div class="filter-options">
+      <button data-tag="computer-vision">COMPUTER VISION</button>
+      <button data-tag="xr">XR / AR / VR</button>
+      <button data-tag="robotics">ROBOTICS</button>
+      <button data-tag="web">WEB</button>
+      <button data-tag="mobile-apps">MOBILE APPS</button>
+      <button data-tag="security">SECURITY</button>
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <h3>03 / TOOLS & LANGUAGES</h3>
+    <div class="filter-options">
+      <button data-tag="cpp">C / C++</button>
+      <button data-tag="python">PYTHON</button>
+      <button data-tag="verilog">VERILOG</button>
+      <button data-tag="javascript">JAVASCRIPT</button>
+      <button data-tag="fpga">FPGA</button>
+      <button data-tag="microcontrollers">MICROCONTROLLERS</button>
+    </div>
+  </div>
+
+  <div class="filter-group">
+    <h3>04 / FOCUS</h3>
+    <div class="filter-options">
+      <button data-tag="research">RESEARCH</button>
+      <button data-tag="design">DESIGN</button>
+      <button data-tag="privacy">PRIVACY</button>
+      <button data-tag="energy-efficiency">ENERGY EFFICIENCY</button>
+      <button data-tag="data-analysis">DATA ANALYSIS</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="active-filters" id="activeFilters"></div>
 
 
 
